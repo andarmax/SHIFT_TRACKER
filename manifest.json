@@ -1,0 +1,47 @@
+{
+  "name": "SHIFT_TRACKER by Andar",
+  "short_name": "SHIFT_TRACKER",
+  "description": "Tactical Workforce & Shift Operations Telemetry Dashboard with client-side OCR, multi-user profiles, live countdowns, interactive calendar, and local analytics.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "lang": "id-ID",
+  "categories": ["productivity", "utilities", "business"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23050505'/%3E%3Crect x='10' y='10' width='172' height='172' rx='28' fill='none' stroke='%2300ff41' stroke-width='4'/%3E%3Ccircle cx='96' cy='96' r='54' fill='none' stroke='%2300ccff' stroke-width='2' stroke-dasharray='8 6'/%3E%3Ctext x='96' y='112' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='56' fill='%2300ff41'%3EST%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23050505'/%3E%3Crect x='24' y='24' width='464' height='464' rx='76' fill='none' stroke='%2300ff41' stroke-width='10'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%2300ccff' stroke-width='5' stroke-dasharray='18 14'/%3E%3Ctext x='256' y='294' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='144' fill='%2300ff41'%3EST%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today Shift Status",
+      "short_name": "Today",
+      "description": "View active shift status and live countdown",
+      "url": "./#home"
+    },
+    {
+      "name": "Scan Schedule Photo",
+      "short_name": "OCR Scan",
+      "description": "Import and scan shift schedule image locally",
+      "url": "./#ocr-scan"
+    },
+    {
+      "name": "Monthly Calendar",
+      "short_name": "Calendar",
+      "description": "Inspect color-coded monthly shift calendar",
+      "url": "./#calendar"
+    }
+  ]
+}
