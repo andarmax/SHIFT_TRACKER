@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SHIFT_TRACKER by Andar // Tactical Workforce & Shift Operations SOC</title>
+
+  <!-- PWA & Mobile Meta -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SHIFT_TRACKER" />
+
+  <!-- Monospace Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Local Browser-Side OCR Engine (Tesseract.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    :root {
+      --bg-void: #050505;
+      --bg-panel: #111111;
+      --bg-panel-elevated: #161616;
+      --bg-input: #0a0a0a;
+      --border-subtle: #222222;
+      --border-bright: #2f3a2f;
+      --accent-primary: #00ff41;
+      --accent-primary-dim: rgba(0, 255, 65, 0.14);
+      --accent-primary-glow: rgba(0, 255, 65, 0.28);
+      --accent-secondary: #00ccff;
+      --accent-secondary-dim: rgba(0, 204, 255, 0.14);
+      --accent-warning: #ffaa00;
+      --accent-warning-dim: rgba(255, 170, 0, 0.14);
+      --accent-danger: #ff3333;
+      --accent-danger-dim: rgba(255, 51, 51, 0.16);
+      --text-main: #d8ffd8;
+      --text-muted: #7f9b83;
+      --text-dim: #4f6353;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Source Code Pro', monospace;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-neon: 0 0 18px rgba(0, 255, 65, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: rgba(0, 255, 65, 0.18);
+    }
+
+    html {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(0, 255, 65, 0.06), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(0, 204, 255, 0.05), transparent 38%),
+        linear-gradient(to right, rgba(0, 255, 65, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 255, 65, 0.025) 1px, transparent 1px);
+      background-size: auto, auto, 36px 36px, 36px 36px;
+      color: var(--text-main);
+      line-height: 1.5;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle CRT Scanline Overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+      opacity: 0.35;
+    }
+
+    /* Prevent iOS auto-zoom on form controls */
+    input, select, textarea, button {
+      font-family: var(--font-mono);
+      font-size: 16px;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 14px 72px;
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (min-width: 768px) {
+      .app-shell {
+        padding: 20px 24px 80px;
+      }
+    }
+
+    /* Top SOC Telemetry Bar */
+    .soc-header {
+      background: linear-gradient(180deg, rgba(20, 24, 20, 0.92), rgba(13, 13, 13, 0.95));
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-neon);
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .soc-header::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-primary), var(--accent-secondary), transparent);
+      animation: radarSweep 6s linear infinite;
+    }
+
+    @keyframes radarSweep {
+      0% { left: -40%; }
+      100% { left: 110%; }
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: rgba(0, 255, 65, 0.08);
+      border: 1px solid var(--accent-primary);
+      display: grid;
+      place-items: center;
+      color: var(--accent-primary);
+      font-weight: 700;
+      font-size: 15px;
+      box-shadow: 0 0 14px rgba(0, 255, 65, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      text-shadow: 0 0 12px rgba(0, 255, 65, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-title .accent {
+      color: var(--accent-primary);
+    }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 9px;
+      height: 1.1em;
+      background: var(--accent-primary);
+      vertical-align: middle;
+      animation: blinkCursor 1.05s steps(2, start) infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 8px var(--accent-primary);
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    /* Profile Switcher Strip */
+    .profile-bar {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 900px) {
+      .profile-bar {
+        grid-template-columns: auto minmax(220px, 320px) 1fr;
+        align-items: center;
+      }
+    }
+
+    .active-profile-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid rgba(0, 255, 65, 0.35);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+    }
+
+    .active-profile-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .active-profile-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent-primary);
+      text-shadow: 0 0 8px rgba(0, 255, 65, 0.35);
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-prefix {
+      position: absolute;
+      left: 11px;
+      font-size: 12px;
+      color: var(--accent-secondary);
+      pointer-events: none;
+      font-weight: 600;
+    }
+
+    .cyber-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      padding: 9px 12px;
+      font-size: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+    }
+
+    .cyber-input.has-prefix {
+      padding-left: 72px;
+    }
+
+    .cyber-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px rgba(0, 255, 65, 0.14);
+    }
+
+    .profile-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .profile-chip {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .profile-chip:hover {
+      border-color: var(--accent-secondary);
+      color: var(--accent-secondary);
+    }
+
+    .profile-chip.active {
+      background: var(--accent-primary-dim);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      box-shadow: 0 0 10px rgba(0, 255, 65, 0.2);
+    }
+
+    /* Quick Section Anchor Bar */
+    .quick-nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+      scrollbar-width: thin;
+    }
+
+    .quick-nav a {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .quick-nav a:hover {
+      color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      background: var(--accent-primary-dim);
+    }
+
+    /* Tactical Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 1024px) {
+      .grid-2 {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+    }
+
+    .cyber-panel {
+      background: linear-gradient(180deg, rgba(20, 20, 20, 0.94), rgba(15, 15, 15, 0.96));
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      position: relative;
+      transition: border-color 0.2s ease;
+    }
+
+    .cyber-panel:hover {
+      border-color: #2c352d;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    /* Telemetry KV Rows */
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .kv-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .kv-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .kv-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    /* Shift Badges */
+    .shift-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .shift-P {
+      background: rgba(0, 255, 65, 0.14);
+      color: #00ff41;
+      border: 1px solid rgba(0, 255, 65, 0.45);
+    }
+
+    .shift-S {
+      background: rgba(0, 204, 255, 0.14);
+      color: #00ccff;
+      border: 1px solid rgba(0, 204, 255, 0.45);
+    }
+
+    .shift-SP {
+      background: rgba(255, 170, 0, 0.15);
+      color: #ffaa00;
+      border: 1px solid rgba(255, 170, 0, 0.45);
+    }
+
+    .shift-LIBUR {
+      background: rgba(255, 51, 51, 0.15);
+      color: #ff4d4d;
+      border: 1px solid rgba(255, 51, 51, 0.45);
+    }
+
+    .shift-NONE {
+      background: rgba(127, 155, 131, 0.12);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Countdown Display */
+    .countdown-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .countdown-mode {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .countdown-mode.active-state { color: var(--accent-primary); }
+    .countdown-mode.upcoming-state { color: var(--accent-secondary); }
+    .countdown-mode.break-state { color: var(--accent-warning); }
+    .countdown-mode.off-state { color: var(--text-muted); }
+
+    .countdown-clock {
+      font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+    }
+
+    .countdown-units {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .countdown-units span strong {
+      color: var(--text-main);
+    }
+
+    /* Interactive Calendar */
+    .calendar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+    }
+
+    .swatch-p { background: #00ff41; box-shadow: 0 0 6px rgba(0,255,65,0.5); }
+    .swatch-s { background: #00ccff; box-shadow: 0 0 6px rgba(0,204,255,0.5); }
+    .swatch-sp { background: #ffaa00; box-shadow: 0 0 6px rgba(255,170,0,0.5); }
+    .swatch-libur { background: #ff3333; box-shadow: 0 0 6px rgba(255,51,51,0.5); }
+
+    .calendar-grid-header,
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .cal-dow {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+
+    .cal-cell {
+      min-height: 58px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      text-align: left;
+      color: var(--text-main);
+    }
+
+    .cal-cell:hover:not(.empty) {
+      transform: translateY(-1px);
+      border-color: var(--accent-secondary);
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      border-style: dashed;
+      border-color: #181818;
+      cursor: default;
+    }
+
+    .cal-cell.is-P { border-color: rgba(0, 255, 65, 0.42); background: rgba(0, 255, 65, 0.06); }
+    .cal-cell.is-S { border-color: rgba(0, 204, 255, 0.42); background: rgba(0, 204, 255, 0.06); }
+    .cal-cell.is-SP { border-color: rgba(255, 170, 0, 0.45); background: rgba(255, 170, 0, 0.07); }
+    .cal-cell.is-LIBUR { border-color: rgba(255, 51, 51, 0.48); background: rgba(255, 51, 51, 0.08); }
+
+    .cal-cell.selected {
+      outline: 2px solid var(--accent-primary);
+      box-shadow: 0 0 12px rgba(0, 255, 65, 0.28);
+    }
+
+    .cal-cell.today-marker .cal-day-num {
+      color: var(--accent-primary);
+      text-decoration: underline;
+    }
+
+    .cal-day-num {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cal-shift-code {
+      font-size: 11px;
+      font-weight: 700;
+      align-self: flex-end;
+    }
+
+    .cal-cell.is-P .cal-shift-code { color: var(--accent-primary); }
+    .cal-cell.is-S .cal-shift-code { color: var(--accent-secondary); }
+    .cal-cell.is-SP .cal-shift-code { color: var(--accent-warning); }
+    .cal-cell.is-LIBUR .cal-shift-code { color: var(--accent-danger); }
+
+    .inspector-box {
+      margin-top: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    /* Analytics KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+    }
+
+    .kpi-title {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .kpi-num {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel-elevated);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent-secondary);
+      color: var(--accent-secondary);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: rgba(0, 255, 65, 0.14);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: rgba(0, 255, 65, 0.24);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(0, 255, 65, 0.25);
+    }
+
+    .btn-cyan {
+      background: rgba(0, 204, 255, 0.12);
+      border-color: var(--accent-secondary);
+      color: var(--accent-secondary);
+    }
+
+    .btn-warn {
+      background: rgba(255, 170, 0, 0.12);
+      border-color: var(--accent-warning);
+      color: var(--accent-warning);
+    }
+
+    .btn-danger {
+      background: rgba(255, 51, 51, 0.12);
+      border-color: var(--accent-danger);
+      color: var(--accent-danger);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    /* Tables & Controls */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .table-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+    }
+
+    table.soc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 560px;
+    }
+
+    table.soc-table th,
+    table.soc-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #191919;
+    }
+
+    table.soc-table th {
+      background: #131313;
+      color: var(--accent-secondary);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    table.soc-table th:hover {
+      color: var(--accent-primary);
+    }
+
+    table.soc-table tr:hover td {
+      background: rgba(0, 255, 65, 0.03);
+    }
+
+    /* OCR & Upload Zone */
+    .dropzone {
+      border: 1.5px dashed rgba(0, 204, 255, 0.45);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent-primary);
+      background: rgba(0, 255, 65, 0.05);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #161616;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      margin-top: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-secondary), var(--accent-primary));
+      transition: width 0.2s ease;
+    }
+
+    .ocr-log {
+      margin-top: 10px;
+      background: #070707;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      max-height: 165px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .validation-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 170, 0, 0.07);
+      border: 1px solid rgba(255, 170, 0, 0.45);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(380px, calc(100vw - 36px));
+    }
+
+    .toast {
+      background: #121612;
+      border: 1px solid var(--accent-primary);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      animation: fadeToast 0.2s ease;
+    }
+
+    .toast.warn { border-color: var(--accent-warning); }
+    .toast.danger { border-color: var(--accent-danger); }
+
+    @keyframes fadeToast {
+      from { transform: translateY(8px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .footer-note {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="home">
+    <!-- TOP SOC HEADER -->
+    <header class="soc-header">
+      <div class="header-top">
+        <div class="brand-block">
+          <div class="brand-badge">ST</div>
+          <div>
+            <h1 class="brand-title">
+              <span>SHIFT_TRACKER</span>
+              <span class="accent">by Andar</span>
+              <span class="cursor-blink" aria-hidden="true"></span>
+            </h1>
+            <div class="brand-sub">SOC WORKFORCE TELEMETRY // 100% LOCAL OCR &amp; ZERO-BACKEND ENGINE</div>
+          </div>
+        </div>
+
+        <div class="header-status-group">
+          <div class="live-pill" title="Waktu lokal perangkat">
+            <span class="status-dot"></span>
+            <span id="liveClockDisplay">--:--:--</span>
+          </div>
+          <div class="live-pill">
+            <span style="color: var(--accent-secondary);">MODE:</span>
+            <span>LOCAL_ISOLATED</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MULTI-USER PROFILE SWITCHER & REALTIME SEARCH -->
+      <div class="profile-bar" id="profile-switcher">
+        <div class="active-profile-box">
+          <div>
+            <div class="active-profile-label">ACTIVE PROFILE</div>
+            <div class="active-profile-name" id="activeProfileDisplay">ANDAR</div>
+          </div>
+        </div>
+
+        <div class="search-input-wrap">
+          <span class="search-prefix">PROFILE&gt;</span>
+          <input
+            type="text"
+            id="profileSearchInput"
+            class="cyber-input has-prefix"
+            placeholder="Cari nama (cth: and)..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="profile-chips" id="profileChipsContainer" aria-label="Daftar profil karyawan"></div>
+      </div>
+    </header>
+
+    <!-- QUICK JUMP NAVIGATION -->
+    <nav class="quick-nav" aria-label="Navigasi bagian">
+      <a href="#home">[01] TODAY &amp; COUNTDOWN</a>
+      <a href="#calendar">[02] CALENDAR &amp; SEARCH</a>
+      <a href="#analytics">[03] MONTH ANALYTICS</a>
+      <a href="#history">[04] SCHEDULE HISTORY</a>
+      <a href="#ocr-scan">[05] OCR SCANNER &amp; VALIDATION</a>
+      <a href="#io-tools">[06] IMPORT / EXPORT / BACKUP</a>
+    </nav>
+
+    <!-- ROW 1: TODAY STATUS + NEXT SHIFT + REALTIME COUNTDOWN -->
+    <section class="grid-3">
+      <!-- TODAY CARD -->
+      <article class="cyber-panel">
+        <div class="panel-header">
+          <span class="panel-title">TODAY STATUS</span>
+          <span class="panel-tag" id="todayDateIso">----/--/--</span>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-item">
+            <div class="kv-label">PROFILE</div>
+            <div class="kv-value" id="todayProfileVal" style="color: var(--accent-primary);">ANDAR</div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">TODAY</div>
+            <div class="kv-value" id="todayFormattedVal" style="font-size: 13px;">-- --- ----</div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">SHIFT</div>
+            <div class="kv-value" id="todayShiftVal"><span class="shift-badge shift-NONE">LOADING</span></div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">WORK HOURS</div>
+            <div class="kv-value" id="todayHoursVal" style="font-size: 13px;">--:-- - --:--</div>
+          </div>
+        </div>
+        <div class="kv-item" style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between;">
+          <span class="kv-label">DUTY STATUS</span>
+          <span id="todayDutyStatus" style="font-weight: 700; font-size: 13px;">OFF DUTY</span>
+        </div>
+        <div id="todayShiftNote" style="margin-top: 8px; font-size: 12px; color: var(--text-muted);"></div>
+      </article>
+
+      <!-- NEXT SHIFT CARD -->
+      <article class="cyber-panel">
+        <div class="panel-header">
+          <span class="panel-title">NEXT SHIFT</span>
+          <span class="panel-tag">UPCOMING</span>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-item" style="grid-column: span 2;">
+            <div class="kv-label">DATE</div>
+            <div class="kv-value" id="nextShiftDateVal" style="color: var(--accent-secondary);">-- --- ----</div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">SHIFT</div>
+            <div class="kv-value" id="nextShiftCodeVal">-</div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">TIME</div>
+            <div class="kv-value" id="nextShiftTimeVal" style="font-size: 13px;">--:-- - --:--</div>
+          </div>
+        </div>
+        <div id="nextShiftDescVal" style="margin-top: 10px; font-size: 12px; color: var(--text-muted); background: var(--bg-input); padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          Menghitung jadwal berikutnya...
+        </div>
+      </article>
+
+      <!-- REAL-TIME SHIFT COUNTDOWN -->
+      <article class="cyber-panel">
+        <div class="panel-header">
+          <span class="panel-title">SHIFT COUNTDOWN</span>
+          <span class="panel-tag">1S TICK</span>
+        </div>
+        <div class="countdown-box">
+          <div class="countdown-mode upcoming-state" id="countdownModeLabel">NEXT SHIFT STARTS IN</div>
+          <div class="countdown-clock" id="countdownClockDisplay">00:00:00</div>
+          <div class="countdown-units">
+            <span><strong id="cdHours">00</strong> HOURS</span>
+            <span><strong id="cdMinutes">00</strong> MINUTES</span>
+            <span><strong id="cdSeconds">00</strong> SECONDS</span>
+          </div>
+        </div>
+        <div id="countdownContextNote" style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+          Sinkronisasi otomatis dengan waktu lokal perangkat.
+        </div>
+      </article>
+    </section>
+
+    <!-- ROW 2: INTERACTIVE CALENDAR + SEARCH SCHEDULE & INSPECTOR -->
+    <section class="grid-2" id="calendar">
+      <!-- MONTHLY CALENDAR -->
+      <article class="cyber-panel">
+        <div class="panel-header">
+          <span class="panel-title">INTERACTIVE CALENDAR</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button type="button" class="btn btn-sm" id="prevMonthBtn" title="Bulan sebelumnya">&lt;</button>
+            <span class="panel-tag" id="calendarMonthLabel">DECEMBER 2026</span>
+            <button type="button" class="btn btn-sm" id="nextMonthBtn" title="Bulan berikutnya">&gt;</button>
+          </div>
+        </div>
+
+        <div class="calendar-legend">
+          <span class="legend-item"><i class="legend-swatch swatch-p"></i>Pagi (P)</span>
+          <span class="legend-item"><i class="legend-swatch swatch-s"></i>Siang (S)</span>
+          <span class="legend-item"><i class="legend-swatch swatch-sp"></i>Split (SP)</span>
+          <span class="legend-item"><i class="legend-swatch swatch-libur"></i>Libur (MERAH)</span>
+        </div>
+
+        <div class="calendar-grid-header">
+          <div class="cal-dow">MIN</div>
+          <div class="cal-dow">SEN</div>
+          <div class="cal-dow">SEL</div>
+          <div class="cal-dow">RAB</div>
+          <div class="cal-dow">KAM</div>
+          <div class="cal-dow">JUM</div>
+          <div class="cal-dow">SAB</div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </article>
+
+      <!-- SEARCH DATE & DATE INSPECTOR -->
+      <article class="cyber-panel">
+        <div class="panel-header">
+          <span class="panel-title">SEARCH SCHEDULE &amp; INSPECTOR</span>
+          <span class="panel-tag">DATE LOOKUP</span>
+        </div>
+
+        <div class="search-input-wrap" style="margin-bottom: 10px;">
+          <span class="search-prefix">TANGGAL&gt;</span>
+          <input
+            type="number"
+            min="1"
+            max="31"
+            id="searchDateInput"
+            class="cyber-input has-prefix"
+            placeholder="Ketik 1 - 31 (cth: 24)"
+          />
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">
+          <button type="button" class="btn btn-sm quick-day-btn" data-day="1">1</button>
+          <button type="button" class="btn btn-sm quick-day-btn" data-day="15">15</button>
+          <button type="button" class="btn btn-sm quick-day-btn" data-day="24">24</button>
+          <button type="button" class="btn btn-sm quick-day-btn" data-day="25">25</button>
+          <button type="button" class="btn btn-sm quick-day-btn" data-day="31">31</button>
+        </div>
+
+        <div class="inspector-box" id="dateInspectorBox">
+          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">DETAIL TANGGAL TERPILIH</div>
+          <div id="inspectorContent">Klik salah satu tanggal pada kalender atau masukkan angka 1–31.</div>
+        </div>
+
+        <div style="margin-top: 12px; font-size: 11px; color: var(--text-muted); line-height: 1.6;">
+          <div><strong style="color: var(--accent-primary);">PAGI (P):</strong> 08:00 - 16:00 • Istirahat makan 1 jam</div>
+          <div><strong style="color: var(--accent-secondary);">SIANG (S):</strong> 14:00 - 22:00 • Istirahat makan 30 menit</div>
+          <div><strong style="color: var(--accent-warning);">SPLIT (SP):</strong> 10:00 - 14:00 &amp; 17:00 - 22:00 • Istirahat 14:00 - 17:00, makan 30 menit, lembur 1 jam</div>
+          <div><strong style="color: var(--accent-danger);">LIBUR (MERAH):</strong> Hari libur terjadwal</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ROW 3: MONTH ANALYTICS -->
+    <section class="cyber-panel" id="analytics" style="margin-bottom: 16px;">
+      <div class="panel-header">
+        <span class="panel-title">MONTH ANALYTICS</span>
+        <span class="panel-tag" id="analyticsMonthTag">DECEMBER 2026</span>
+      </div>
+      <div class="kpi-grid" id="analyticsKpiGrid"></div>
+    </section>
+
+    <!-- ROW 4: SCHEDULE HISTORY TABLE -->
+    <section class="cyber-panel" id="history" style="margin-bottom: 16px;">
+      <div class="panel-header">
+        <span class="panel-title">SCHEDULE HISTORY</span>
+        <span class="panel-tag" id="historyCountTag">0 RECORDS</span>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="table-filters">
+          <input
+            type="text"
+            id="historySearchInput"
+            class="cyber-input"
+            style="max-width: 240px;"
+            placeholder="Cari tanggal / shift / jam..."
+          />
+          <select id="historyShiftFilter" class="cyber-input" style="max-width: 180px;">
+            <option value="ALL">Semua Shift</option>
+            <option value="P">PAGI (P)</option>
+            <option value="S">SIANG (S)</option>
+            <option value="SP">SPLIT (SP)</option>
+            <option value="LIBUR">LIBUR (MERAH)</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="btn btn-sm" id="sortDateBtn">Sort Tanggal</button>
+          <button type="button" class="btn btn-sm" id="sortShiftBtn">Sort Shift</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="soc-table">
+          <thead>
+            <tr>
+              <th data-sort="date">DATE</th>
+              <th data-sort="shift">SHIFT</th>
+              <th data-sort="hours">WORK HOURS</th>
+              <th data-sort="status">STATUS</th>
+              <th>KETERANGAN</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ROW 5: SMART OCR ENGINE & LOW CONFIDENCE SHIFT VALIDATION -->
+    <section class="grid-2" id="ocr-scan">
+      <article class="cyber-panel">
+        <div class="panel-header">
+          <span class="panel-title">SMART OCR ENGINE (LOCAL TESSERACT.JS)</span>
+          <span class="panel-tag">ZERO UPLOAD</span>
+        </div>
+
+        <label class="dropzone" id="ocrDropzone" for="ocrFileInput">
+          <div style="font-size: 14px; font-weight: 700; color: var(--accent-secondary);">
+            [ IMPORT SCHEDULE IMAGE / FOTO JADWAL ]
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+            Klik atau seret foto jadwal ke sini • Diproses 100% lokal di browser
+          </div>
+          <input type="file" id="ocrFileInput" accept="image/*" class="hidden" />
+        </label>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;">
+          <input
+            type="month"
+            id="ocrTargetMonth"
+            class="cyber-input"
+            style="max-width: 190px;"
+            value="2026-12"
+          />
+          <button type="button" class="btn btn-primary" id="runOcrBtn" disabled>JALANKAN OCR</button>
+          <button type="button" class="btn btn-cyan btn-sm" id="simulateOcrBtn">Uji Simulasi OCR + Low Confidence</button>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="ocrProgressBar"></div>
+        </div>
+
+        <div id="ocrPreviewContainer" class="hidden" style="margin-top: 10px;">
+          <img id="ocrPreviewImage" alt="Preview jadwal" style="max-width: 100%; max-height: 180px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);" />
+        </div>
+
+        <div class="ocr-log" id="ocrLogBox">[OCR READY] Menunggu foto jadwal atau simulasi parser...</div>
+      </article>
+
+      <!-- SHIFT VALIDATION (LOW CONFIDENCE) -->
+      <article class="cyber-panel">
+        <div class="panel-header">
+          <span class="panel-title">SHIFT VALIDATION</span>
+          <span class="panel-tag" id="validationBadgeCount">0 ALERTS</span>
+        </div>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+          Jika OCR ragu membaca karakter tertentu, periksa dan koreksi manual di bawah ini agar database jadwal akurat.
+        </p>
+        <div id="validationListContainer">
+          <div class="inspector-box" style="color: var(--text-muted);">
+            Tidak ada karakter low-confidence saat ini.
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ROW 6: IMPORT / EXPORT / BACKUP / RESTORE -->
+    <section class="cyber-panel" id="io-tools">
+      <div class="panel-header">
+        <span class="panel-title">IMPORT / EXPORT / BACKUP &amp; RESTORE</span>
+        <span class="panel-tag">JSON • CSV • INDEXEDDB</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <label class="btn btn-cyan" for="importImageShortcut">
+          Import Schedule Image
+          <input type="file" id="importImageShortcut" accept="image/*" class="hidden" />
+        </label>
+        <button type="button" class="btn btn-primary" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="btn btn-primary" id="exportExcelBtn">Export Excel (.CSV)</button>
+        <button type="button" class="btn" id="backupScheduleBtn">Backup Schedule</button>
+        <label class="btn" for="restoreJsonInput">
+          Restore Schedule
+          <input type="file" id="restoreJsonInput" accept=".json,application/json" class="hidden" />
+        </label>
+        <button type="button" class="btn btn-danger btn-sm" id="resetDefaultBtn">Reset Default Data</button>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer-note">
+      <span>SHIFT_TRACKER by Andar // Tactical Shift Operations Dashboard</span>
+      <span>Client-Side Only • IndexedDB &amp; JSON • No Server Telemetry</span>
+    </footer>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    /* ========================================================================
+     * SHIFT_TRACKER by Andar — Modular Vanilla JS ES6+ Architecture
+     * ======================================================================== */
+
+    const STORAGE_KEYS = {
+      SCHEDULE_DB: "SHIFT_TRACKER_SCHEDULE_DB_V1",
+      LAST_PROFILE: "lastProfile",
+      VALIDATIONS: "SHIFT_TRACKER_VALIDATIONS_V1"
+    };
+
+    const SHIFT_CONFIG = {
+      P: {
+        code: "P",
+        label: "PAGI",
+        hours: "08:00 - 16:00",
+        startMin: 8 * 60,
+        endMin: 16 * 60,
+        note: "Istirahat makan 1 jam",
+        badgeClass: "shift-P",
+        calClass: "is-P"
+      },
+      S: {
+        code: "S",
+        label: "SIANG",
+        hours: "14:00 - 22:00",
+        startMin: 14 * 60,
+        endMin: 22 * 60,
+        note: "Istirahat makan 30 menit",
+        badgeClass: "shift-S",
+        calClass: "is-S"
+      },
+      SP: {
+        code: "SP",
+        label: "SPLIT",
+        hours: "10:00 - 14:00 & 17:00 - 22:00",
+        startMin: 10 * 60,
+        endMin: 22 * 60,
+        windows: [
+          { startMin: 10 * 60, endMin: 14 * 60 },
+          { startMin: 17 * 60, endMin: 22 * 60 }
+        ],
+        breakWindow: { startMin: 14 * 60, endMin: 17 * 60 },
+        note: "Istirahat 14:00 - 17:00, istirahat makan 30 menit, istirahat lembur 1 jam",
+        badgeClass: "shift-SP",
+        calClass: "is-SP"
+      },
+      LIBUR: {
+        code: "LIBUR",
+        label: "LIBUR",
+        hours: "OFF DUTY",
+        note: "Hari libur (MERAH)",
+        badgeClass: "shift-LIBUR",
+        calClass: "is-LIBUR"
+      }
+    };
+
+    const MONTHS_ID = [
+      "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+      "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+    ];
+
+    const MONTHS_EN = [
+      "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
+      "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
+    ];
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatIsoDate(year, monthIndex, day) {
+      return `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+    }
+
+    function parseIsoDate(isoStr) {
+      const [y, m, d] = isoStr.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateIndo(isoStr) {
+      const dt = parseIsoDate(isoStr);
+      return `${dt.getDate()} ${MONTHS_ID[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    function formatDateShortIndo(isoStr) {
+      const dt = parseIsoDate(isoStr);
+      return `${dt.getDate()} ${MONTHS_ID[dt.getMonth()]}`;
+    }
+
+    function formatDateEng(isoStr) {
+      const dt = parseIsoDate(isoStr);
+      return `${dt.getDate()} ${MONTHS_EN[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    /* ---------------- DEFAULT MULTI-USER SCHEDULE GENERATOR ---------------- */
+    function buildDefaultScheduleDB() {
+      const employees = ["Andar", "Akbar", "Aril", "Hakam", "Rafi", "Hari", "Mitha"];
+      const patternCycle = ["P", "S", "SP", "LIBUR", "P", "P", "S", "LIBUR", "SP", "P", "S", "LIBUR"];
+      const db = {};
+
+      const now = new Date();
+      const targetMonths = new Set([
+        `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`,
+        "2026-12"
+      ]);
+
+      employees.forEach((emp, empIdx) => {
+        db[emp] = {};
+        targetMonths.forEach((ym) => {
+          const [y, m] = ym.split("-").map(Number);
+          const daysInMonth = new Date(y, m, 0).getDate();
+          for (let d = 1; d <= daysInMonth; d++) {
+            const idx = (d + empIdx * 2) % patternCycle.length;
+            const iso = `${y}-${pad2(m)}-${pad2(d)}`;
+            db[emp][iso] = patternCycle[idx];
+          }
+        });
+      });
+
+      db["Andar"]["2026-12-01"] = "P";
+      db["Andar"]["2026-12-02"] = "S";
+      db["Andar"]["2026-12-03"] = "SP";
+      db["Andar"]["2026-12-20"] = "S";
+      db["Andar"]["2026-12-21"] = "P";
+      db["Andar"]["2026-12-24"] = "P";
+
+      db["Akbar"]["2026-12-01"] = "LIBUR";
+      db["Akbar"]["2026-12-02"] = "P";
+
+      return db;
+    }
+
+    /* ---------------- SCHEDULE PARSER & OCR ENGINE ---------------- */
+    class ScheduleParser {
+      static normalizeShiftToken(rawToken, rawConfidence = null, hasRedHighlight = false) {
+        const upper = String(rawToken || "").toUpperCase().trim();
+        const clean = upper.replace(/\|/g, "I").replace(/1/g, "I").replace(/[^A-Z0-9?]/g, "");
+        const confidence = Number.isFinite(rawConfidence)
+          ? Math.max(0, Math.min(1, rawConfidence / 100))
+          : null;
+        let code = null;
+        let candidates = ["P", "S", "SP", "LIBUR"];
+
+        if (hasRedHighlight || ["LIBUR", "LIBUR", "L", "I", "OFF", "MERAH", "RED", "X"].includes(clean)) {
+          code = "LIBUR";
+          candidates = ["LIBUR", "P", "S"];
+        } else if (["SP", "8P", "5P", "SPLIT"].includes(clean)) {
+          code = "SP";
+          candidates = ["SP", "P", "S"];
+        } else if (["P", "F", "PAGI", "MORNING"].includes(clean)) {
+          code = "P";
+          candidates = ["P", "SP", "LIBUR"];
+        } else if (["S", "5", "SIANG", "AFTERNOON"].includes(clean)) {
+          code = "S";
+          candidates = ["S", "SP", "P"];
+        }
+        return {
+          code,
+          confidence,
+          candidates,
+          needsReview: !code || confidence === null || confidence < 0.75 || !["P", "S", "SP", "LIBUR", "PAGI", "SIANG", "SPLIT"].includes(clean)
+        };
+      }
+
+      static isShiftCandidateToken(token) {
+        const clean = String(token || "").toUpperCase().replace(/\|/g, "I").replace(/[^A-Z0-9?]/g, "");
+        return /^(SP|8P|5P|LIBUR|L1BUR|PAGI|SIANG|SPLIT|MERAH|OFF|P|F|S|5|L|I|X|\?)$/.test(clean);
+      }
+
+      static parseTextFallback(text, year, monthIdx) {
+        const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+        const parsedDB = {};
+        const lowConfidenceAlerts = [];
+        String(text || "").split(/\r?\n/).map(v => v.trim()).filter(Boolean).forEach((line) => {
+          const match = line.match(/^([A-Za-z]{3,32})[\s:|.-]+(.+)$/);
+          if (!match) return;
+          const employee = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase();
+          const tokens = match[2].split(/[\s,|;]+/).filter(Boolean).filter((t) => this.isShiftCandidateToken(t));
+          if (!tokens.length) return;
+          parsedDB[employee] = parsedDB[employee] || {};
+          tokens.slice(0, daysInMonth).forEach((token, index) => {
+            const day = index + 1;
+            const iso = formatIsoDate(year, monthIdx, day);
+            const result = this.normalizeShiftToken(token, null, false);
+            if (!result.code) return;
+            parsedDB[employee][iso] = result.code;
+            if (result.needsReview) lowConfidenceAlerts.push({
+              id: `${employee}-${iso}-${index}`,
+              employee, date: iso, day, detectedRaw: token,
+              chosenShift: result.code, candidates: result.candidates, confidence: result.confidence
+            });
+          });
+        });
+        return { parsedDB, lowConfidenceAlerts };
+      }
+
+      static parseOcrResult(ocrResult, yearMonth = "2026-12") {
+        const [yearRaw, monthRaw] = String(yearMonth).split("-").map(Number);
+        const year = Number.isInteger(yearRaw) ? yearRaw : new Date().getFullYear();
+        const monthIdx = Number.isInteger(monthRaw) && monthRaw >= 1 && monthRaw <= 12 ? monthRaw - 1 : new Date().getMonth();
+        const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+        const words = Array.isArray(ocrResult?.words) ? ocrResult.words : [];
+        if (!words.length) return this.parseTextFallback(ocrResult?.text || "", year, monthIdx);
+
+        const positioned = words.filter(w => w?.bbox && Number.isFinite(w.bbox.x0) && Number.isFinite(w.bbox.y0)).map(w => ({
+          text: String(w.text || "").trim(), conf: Number.isFinite(w.confidence) ? w.confidence : null,
+          x: (w.bbox.x0 + (w.bbox.x1 ?? w.bbox.x0)) / 2,
+          y: (w.bbox.y0 + (w.bbox.y1 ?? w.bbox.y0)) / 2
+        })).filter(w => w.text);
+        if (!positioned.length) return this.parseTextFallback(ocrResult?.text || "", year, monthIdx);
+
+        const rows = [];
+        positioned.sort((a,b) => a.y-b.y || a.x-b.x).forEach((word) => {
+          let row = rows.find(r => Math.abs(r.y - word.y) <= 18);
+          if (!row) { row = { y: word.y, tokens: [] }; rows.push(row); }
+          row.tokens.push(word);
+          row.y = row.tokens.reduce((sum,t) => sum+t.y, 0) / row.tokens.length;
+        });
+        rows.forEach(r => r.tokens.sort((a,b) => a.x-b.x));
+
+        const header = rows.map(row => ({ row, nums: row.tokens.filter(t => /^([1-9]|[12][0-9]|3[01])$/.test(t.text)) }))
+          .sort((a,b) => b.nums.length-a.nums.length)[0];
+        const dateCols = header && header.nums.length >= 2 ? header.nums.map(t => ({day:Number(t.text), x:t.x})).filter(c => c.day <= daysInMonth) : [];
+        const parsedDB = {};
+        const lowConfidenceAlerts = [];
+
+        rows.forEach((row) => {
+          if (header?.row === row) return;
+          const nameToken = row.tokens.find(t => /^[A-Za-z]{3,32}$/.test(t.text) && !this.isShiftCandidateToken(t.text));
+          if (!nameToken) return;
+          const employee = nameToken.text[0].toUpperCase() + nameToken.text.slice(1).toLowerCase();
+          const shifts = row.tokens.filter(t => t !== nameToken && this.isShiftCandidateToken(t.text));
+          if (!shifts.length) return;
+          parsedDB[employee] = parsedDB[employee] || {};
+          shifts.forEach((token, index) => {
+            let day = index + 1;
+            if (dateCols.length) day = dateCols.reduce((best,c) => Math.abs(c.x-token.x) < Math.abs(best.x-token.x) ? c : best).day;
+            if (day < 1 || day > daysInMonth) return;
+            const result = this.normalizeShiftToken(token.text, token.conf, false);
+            if (!result.code) return;
+            const iso = formatIsoDate(year, monthIdx, day);
+            parsedDB[employee][iso] = result.code;
+            if (result.needsReview) lowConfidenceAlerts.push({
+              id: `${employee}-${iso}-${index}`, employee, date: iso, day,
+              detectedRaw: token.text, chosenShift: result.code,
+              candidates: result.candidates, confidence: result.confidence
+            });
+          });
+        });
+        return { parsedDB, lowConfidenceAlerts, meta: { wordCount: words.length, detectedDateCols: dateCols.length } };
+      }
+    }
+
+    class OCREngine {
+      static async analyzeRedPixels(imageFile) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          const url = URL.createObjectURL(imageFile);
+          img.onload = () => {
+            try {
+              const canvas = document.createElement("canvas");
+              const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              let redCount = 0;
+              const totalPixels = data.length / 4;
+              for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                if (r > 155 && g < 95 && b < 95 && r - g > 70) {
+                  redCount++;
+                }
+              }
+              URL.revokeObjectURL(url);
+              resolve({ redRatio: redCount / Math.max(1, totalPixels) });
+            } catch {
+              URL.revokeObjectURL(url);
+              resolve({ redRatio: 0 });
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve({ redRatio: 0 });
+          };
+          img.src = url;
+        });
+      }
+
+      static async runLocalOCR(imageFile, onProgress, onLog) {
+        const pixelInfo = await this.analyzeRedPixels(imageFile);
+        onLog?.(`Analisa piksel merah lokal: ${(pixelInfo.redRatio * 100).toFixed(2)}% area merah terdeteksi.`);
+
+        if (!window.Tesseract) {
+          throw new Error("Tesseract.js belum termuat.");
+        }
+
+        const worker = await Tesseract.createWorker("eng", 1, {
+          logger: (m) => {
+            if (m.status === "recognizing text" && typeof m.progress === "number") {
+              onProgress?.(Math.round(m.progress * 100));
+            }
+          }
+        });
+
+        try {
+          const ret = await worker.recognize(imageFile);
+          onProgress?.(100);
+          return {
+            text: ret?.data?.text || "",
+            words: ret?.data?.words || [],
+            lines: ret?.data?.lines || [],
+            blocks: ret?.data?.blocks || [],
+            redRatio: pixelInfo.redRatio
+          };
+        } finally {
+          await worker.terminate();
+        }
+      }
+    }
+
+    /* ---------------- APPLICATION STATE & CONTROLLER ---------------- */
+    const DB_NAME = "SHIFT_TRACKER_DB";
+    const DB_VERSION = 3;
+    class ShiftIndexedDBStore {
+      static request(req) { return new Promise((resolve,reject) => { req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error); }); }
+      static txDone(tx) { return new Promise((resolve,reject) => { tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error || new Error("Transaksi dibatalkan")); }); }
+      static open() {
+        return new Promise((resolve,reject) => {
+          if (!("indexedDB" in window)) return reject(new Error("IndexedDB tidak tersedia"));
+          const req=indexedDB.open(DB_NAME,DB_VERSION);
+          req.onupgradeneeded=()=>{
+            const db=req.result;
+            if(!db.objectStoreNames.contains("schedules")) db.createObjectStore("schedules",{keyPath:"profile"});
+            if(!db.objectStoreNames.contains("meta")) db.createObjectStore("meta",{keyPath:"key"});
+            if(!db.objectStoreNames.contains("validations")) db.createObjectStore("validations",{keyPath:"id"});
+          };
+          req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+        });
+      }
+      static async readAll(db) {
+        const tx=db.transaction(["schedules","meta","validations"],"readonly");
+        const schedulesRows=await this.request(tx.objectStore("schedules").getAll());
+        const metaRows=await this.request(tx.objectStore("meta").getAll());
+        const validations=await this.request(tx.objectStore("validations").getAll());
+        await this.txDone(tx);
+        const schedules={}; schedulesRows.forEach(r=>{ if(r?.profile && r.entries) schedules[r.profile]=r.entries; });
+        const meta={}; metaRows.forEach(r=>{ if(r?.key) meta[r.key]=r.value; });
+        return {schedules,meta,validations};
+      }
+      static async writeSchedules(db,data) {
+        const tx=db.transaction("schedules","readwrite"), store=tx.objectStore("schedules");
+        store.clear(); Object.entries(data).forEach(([profile,entries])=>store.put({profile,entries,updatedAt:new Date().toISOString()}));
+        await this.txDone(tx);
+      }
+      static async writeValidations(db,data) {
+        const tx=db.transaction("validations","readwrite"), store=tx.objectStore("validations");
+        store.clear(); data.forEach(v=>store.put(v)); await this.txDone(tx);
+      }
+      static async writeMeta(db,key,value) {
+        const tx=db.transaction("meta","readwrite"); tx.objectStore("meta").put({key,value}); await this.txDone(tx);
+      }
+      static async reset(db,schedules,activeProfile) {
+        const tx=db.transaction(["schedules","validations","meta"],"readwrite");
+        const s=tx.objectStore("schedules"); s.clear();
+        Object.entries(schedules).forEach(([profile,entries])=>s.put({profile,entries,updatedAt:new Date().toISOString()}));
+        tx.objectStore("validations").clear();
+        const m=tx.objectStore("meta"); m.clear(); m.put({key:"lastProfile",value:activeProfile});
+        await this.txDone(tx);
+      }
+    }
+
+    class ShiftTrackerApp {
+      constructor() {
+        this.db = null;
+        this.scheduleDB = buildDefaultScheduleDB();
+        this.validations = [];
+        this.activeProfile = "Andar";
+        const now = new Date();
+        this.viewYear = now.getFullYear();
+        this.viewMonth = now.getMonth();
+        this.selectedDateIso = this.getTodayIso();
+        this.historySortKey = "date";
+        this.historySortAsc = true;
+        this.selectedOcrFile = null;
+        this.previewObjectUrl = null;
+        this.intervalId = null;
+        this.ready = false;
+        this.bindEvents();
+      }
+
+      async bootstrap() {
+        try {
+          await this.initIndexedDB();
+        } catch (error) {
+          console.warn("IndexedDB initialization failed; localStorage fallback active:", error);
+          this.loadLegacyFallback();
+          showToast("IndexedDB tidak tersedia; mode fallback lokal aktif.", "warn");
+        }
+        this.ready = true;
+        this.renderAll();
+        this.startRealtimeLoop();
+      }
+
+      loadLegacyFallback() {
+        try {
+          const schedules = JSON.parse(localStorage.getItem(STORAGE_KEYS.SCHEDULE_DB) || "null");
+          const validations = JSON.parse(localStorage.getItem(STORAGE_KEYS.VALIDATIONS) || "[]");
+          if (schedules && typeof schedules === "object" && Object.keys(schedules).length) this.scheduleDB = schedules;
+          if (Array.isArray(validations)) this.validations = validations;
+          const saved = localStorage.getItem(STORAGE_KEYS.LAST_PROFILE);
+          if (saved && this.scheduleDB[saved]) this.activeProfile = saved;
+        } catch (error) { console.warn("Fallback data invalid:", error); }
+      }
+
+      async initIndexedDB() {
+        this.db = await ShiftIndexedDBStore.open();
+        let snapshot = await ShiftIndexedDBStore.readAll(this.db);
+        if (!Object.keys(snapshot.schedules).length) {
+          this.loadLegacyFallback();
+          await ShiftIndexedDBStore.writeSchedules(this.db, this.scheduleDB);
+          await ShiftIndexedDBStore.writeValidations(this.db, this.validations);
+          await ShiftIndexedDBStore.writeMeta(this.db, "lastProfile", this.activeProfile);
+          snapshot = await ShiftIndexedDBStore.readAll(this.db);
+        }
+        if (Object.keys(snapshot.schedules).length) this.scheduleDB = snapshot.schedules;
+        if (Array.isArray(snapshot.validations)) this.validations = snapshot.validations;
+        const saved = snapshot.meta.lastProfile;
+        const names = Object.keys(this.scheduleDB);
+        this.activeProfile = saved && this.scheduleDB[saved] ? saved : (this.scheduleDB.Andar ? "Andar" : names[0] || "Andar");
+      }
+
+      async saveScheduleDB() {
+        localStorage.setItem(STORAGE_KEYS.SCHEDULE_DB, JSON.stringify(this.scheduleDB));
+        if (this.db) await ShiftIndexedDBStore.writeSchedules(this.db, this.scheduleDB);
+      }
+
+      async saveValidations() {
+        localStorage.setItem(STORAGE_KEYS.VALIDATIONS, JSON.stringify(this.validations));
+        if (this.db) await ShiftIndexedDBStore.writeValidations(this.db, this.validations);
+      }
+
+      getTodayIso(now = new Date()) {
+        return formatIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      async setActiveProfile(name) {
+        if (!name || !this.scheduleDB[name]) return;
+        this.activeProfile = name;
+        localStorage.setItem(STORAGE_KEYS.LAST_PROFILE, name);
+        if (this.db) await ShiftIndexedDBStore.writeMeta(this.db, "lastProfile", name);
+        this.renderAll();
+        showToast(`ACTIVE PROFILE -> ${name.toUpperCase()}`);
+      }
+
+      getShiftForDate(profile, isoDate) {
+        const userSched = this.scheduleDB[profile] || {};
+        const code = userSched[isoDate] || null;
+        return code ? (SHIFT_CONFIG[code] || SHIFT_CONFIG.LIBUR) : null;
+      }
+
+      bindEvents() {
+        const profileSearch = document.getElementById("profileSearchInput");
+        profileSearch.addEventListener("input", () => {
+          this.renderProfileChips(profileSearch.value.trim());
+        });
+
+        document.getElementById("prevMonthBtn").addEventListener("click", () => {
+          this.viewMonth--;
+          if (this.viewMonth < 0) {
+            this.viewMonth = 11;
+            this.viewYear--;
+          }
+          this.renderCalendar();
+          this.renderAnalytics();
+        });
+
+        document.getElementById("nextMonthBtn").addEventListener("click", () => {
+          this.viewMonth++;
+          if (this.viewMonth > 11) {
+            this.viewMonth = 0;
+            this.viewYear++;
+          }
+          this.renderCalendar();
+          this.renderAnalytics();
+        });
+
+        const searchDateInput = document.getElementById("searchDateInput");
+        searchDateInput.addEventListener("input", () => {
+          const dayNum = parseInt(searchDateInput.value, 10);
+          if (!isNaN(dayNum) && dayNum >= 1 && dayNum <= 31) {
+            const maxDay = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+            const safeDay = Math.min(dayNum, maxDay);
+            const iso = formatIsoDate(this.viewYear, this.viewMonth, safeDay);
+            this.selectedDateIso = iso;
+            this.renderCalendar();
+            this.renderDateInspector(iso);
+          }
+        });
+
+        document.querySelectorAll(".quick-day-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const d = Number(btn.dataset.day);
+            searchDateInput.value = d;
+            searchDateInput.dispatchEvent(new Event("input"));
+          });
+        });
+
+        document.getElementById("historySearchInput").addEventListener("input", () => this.renderHistoryTable());
+        document.getElementById("historyShiftFilter").addEventListener("change", () => this.renderHistoryTable());
+
+        document.getElementById("sortDateBtn").addEventListener("click", () => {
+          this.historySortAsc = this.historySortKey === "date" ? !this.historySortAsc : true;
+          this.historySortKey = "date";
+          this.renderHistoryTable();
+        });
+
+        document.getElementById("sortShiftBtn").addEventListener("click", () => {
+          this.historySortAsc = this.historySortKey === "shift" ? !this.historySortAsc : true;
+          this.historySortKey = "shift";
+          this.renderHistoryTable();
+        });
+
+        document.querySelectorAll("table.soc-table th[data-sort]").forEach((th) => {
+          th.addEventListener("click", () => {
+            const key = th.dataset.sort;
+            this.historySortAsc = this.historySortKey === key ? !this.historySortAsc : true;
+            this.historySortKey = key;
+            this.renderHistoryTable();
+          });
+        });
+
+        const fileInput = document.getElementById("ocrFileInput");
+        const shortcutFileInput = document.getElementById("importImageShortcut");
+        const dropzone = document.getElementById("ocrDropzone");
+
+        const handleFileChosen = (file) => {
+          if (!file) return;
+          this.selectedOcrFile = file;
+          document.getElementById("runOcrBtn").disabled = false;
+          const prevBox = document.getElementById("ocrPreviewContainer");
+          const prevImg = document.getElementById("ocrPreviewImage");
+          if (this.previewObjectUrl) URL.revokeObjectURL(this.previewObjectUrl);
+          this.previewObjectUrl = URL.createObjectURL(file);
+          prevImg.src = this.previewObjectUrl;
+          prevBox.classList.remove("hidden");
+          this.appendOcrLog(`File siap diproses: ${file.name} (${Math.round(file.size / 1024)} KB)`);
+          showToast(`Foto dipilih: ${file.name}`);
+        };
+
+        fileInput.addEventListener("change", (e) => handleFileChosen(e.target.files?.[0]));
+        shortcutFileInput.addEventListener("change", (e) => {
+          handleFileChosen(e.target.files?.[0]);
+          document.getElementById("ocr-scan")?.scrollIntoView({ behavior: "smooth" });
+        });
+
+        dropzone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dragover");
+        });
+        dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+        dropzone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dragover");
+          const file = e.dataTransfer?.files?.[0];
+          if (file && file.type.startsWith("image/")) {
+            handleFileChosen(file);
+          }
+        });
+
+        document.getElementById("runOcrBtn").addEventListener("click", async () => {
+          if (!this.selectedOcrFile) return;
+          const runBtn = document.getElementById("runOcrBtn");
+          runBtn.disabled = true;
+          document.getElementById("ocrProgressBar").style.width = "8%";
+          this.appendOcrLog("Memulai OCR lokal di browser...");
+
+          try {
+            const ocrResult = await OCREngine.runLocalOCR(
+              this.selectedOcrFile,
+              (pct) => {
+                document.getElementById("ocrProgressBar").style.width = `${pct}%`;
+              },
+              (msg) => this.appendOcrLog(msg)
+            );
+
+            this.appendOcrLog(`Ekstraksi teks selesai (${ocrResult.text.trim().length} karakter).`);
+            const ym = document.getElementById("ocrTargetMonth").value || "2026-12";
+            const { parsedDB, lowConfidenceAlerts } = ScheduleParser.parseOcrResult(ocrResult, ym);
+
+            if (Object.keys(parsedDB).length > 0) {
+              this.mergeScheduleDatabase(parsedDB, lowConfidenceAlerts);
+              showToast("OCR selesai & jadwal otomatis diperbarui!");
+            } else {
+              this.appendOcrLog("Teks tabel tidak cukup jelas; gunakan 'Uji Simulasi OCR' atau periksa format gambar.");
+              showToast("Tidak ada baris karyawan terdeteksi dari gambar.", "warn");
+            }
+          } catch (err) {
+            this.appendOcrLog(`Error OCR: ${err.message}`);
+            showToast(`Gagal menjalankan OCR: ${err.message}`, "danger");
+          } finally {
+            runBtn.disabled = false;
+          }
+        });
+
+        document.getElementById("simulateOcrBtn").addEventListener("click", () => {
+          const ym = document.getElementById("ocrTargetMonth").value || "2026-12";
+          const sampleOcrText = [
+            "Andar: P S SP LIBUR P S ?",
+            "Akbar: LIBUR P P S SP LIBUR P",
+            "Aril: S SP P LIBUR S P P",
+            "Hakam: SP P S LIBUR P SP S",
+            "Rafi: P LIBUR S SP P S P",
+            "Hari: S P LIBUR P S SP LIBUR",
+            "Mitha: LIBUR SP P S P LIBUR S"
+          ].join("\n");
+
+          document.getElementById("ocrProgressBar").style.width = "100%";
+          this.appendOcrLog("Menjalankan Auto Schedule Parser pada hasil OCR...");
+
+          const { parsedDB, lowConfidenceAlerts } = ScheduleParser.parseOcrResult({ text: sampleOcrText, words: [] }, ym);
+
+          const [yStr, mStr] = ym.split("-");
+          const alertDate = formatIsoDate(Number(yStr) || 2026, (Number(mStr) || 12) - 1, 23);
+          lowConfidenceAlerts.unshift({
+            id: `sim-23-${Date.now()}`,
+            employee: this.activeProfile,
+            date: alertDate,
+            day: 23,
+            detectedRaw: "P/SP?",
+            chosenShift: "P",
+            candidates: ["P", "SP"],
+            confidence: 0.52
+          });
+
+          this.mergeScheduleDatabase(parsedDB, lowConfidenceAlerts);
+          this.appendOcrLog(`Terdeteksi ${Object.keys(parsedDB).length} profil karyawan & ${lowConfidenceAlerts.length} validasi karakter.`);
+          showToast("Simulasi OCR & Shift Validation aktif!");
+        });
+
+        document.getElementById("exportJsonBtn").addEventListener("click", () => {
+          const payload = {
+            app: "SHIFT_TRACKER by Andar",
+            exportedAt: new Date().toISOString(),
+            activeProfile: this.activeProfile,
+            schedules: this.scheduleDB,
+            validations: this.validations
+          };
+          this.downloadFile(
+            JSON.stringify(payload, null, 2),
+            `shift_tracker_${this.activeProfile.toLowerCase()}_backup.json`,
+            "application/json"
+          );
+          showToast("Export JSON berhasil diunduh.");
+        });
+
+        document.getElementById("exportExcelBtn").addEventListener("click", () => {
+          const rows = ["Profile,Date,Shift,Work Hours,Status,Notes"];
+          Object.entries(this.scheduleDB).forEach(([emp, dates]) => {
+            Object.entries(dates).sort().forEach(([iso, code]) => {
+              const cfg = SHIFT_CONFIG[code] || SHIFT_CONFIG.LIBUR;
+              const status = code === "LIBUR" ? "OFF DUTY" : "SCHEDULED";
+              rows.push(`"${emp}","${iso}","${cfg.label} (${code})","${cfg.hours}","${status}","${cfg.note}"`);
+            });
+          });
+          this.downloadFile(rows.join("\n"), "shift_tracker_schedule.csv", "text/csv;charset=utf-8;");
+          showToast("Export Excel (.CSV) berhasil diunduh.");
+        });
+
+        document.getElementById("backupScheduleBtn").addEventListener("click", () => {
+          this.saveScheduleDB();
+          this.saveValidations();
+          const backupSnapshot = {
+            backupType: "SHIFT_TRACKER_LOCAL_BACKUP",
+            timestamp: new Date().toISOString(),
+            lastProfile: this.activeProfile,
+            data: this.scheduleDB
+          };
+          this.downloadFile(
+            JSON.stringify(backupSnapshot, null, 2),
+            `SHIFT_TRACKER_BACKUP_${this.getTodayIso()}.json`,
+            "application/json"
+          );
+          showToast("Backup jadwal tersimpan ke IndexedDB/fallback lokal & file JSON.");
+        });
+
+        document.getElementById("restoreJsonInput").addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const incomingDB = parsed.schedules || parsed.data || (typeof parsed === "object" ? parsed : null);
+            if (!incomingDB || typeof incomingDB !== "object" || Object.keys(incomingDB).length === 0) {
+              throw new Error("Struktur file JSON tidak valid.");
+            }
+            this.scheduleDB = incomingDB;
+            await this.saveScheduleDB();
+            const names = Object.keys(this.scheduleDB);
+            this.activeProfile = (parsed.activeProfile && this.scheduleDB[parsed.activeProfile])
+              ? parsed.activeProfile
+              : names[0];
+            localStorage.setItem(STORAGE_KEYS.LAST_PROFILE, this.activeProfile);
+            if (this.db) await ShiftIndexedDBStore.writeMeta(this.db, "lastProfile", this.activeProfile);
+            this.renderAll();
+            showToast("Restore jadwal berhasil dimuat!");
+          } catch (err) {
+            showToast(`Gagal restore JSON: ${err.message}`, "danger");
+          } finally {
+            e.target.value = "";
+          }
+        });
+
+        document.getElementById("resetDefaultBtn").addEventListener("click", async () => {
+          localStorage.removeItem(STORAGE_KEYS.SCHEDULE_DB);
+          localStorage.removeItem(STORAGE_KEYS.LAST_PROFILE);
+          localStorage.removeItem(STORAGE_KEYS.VALIDATIONS);
+          this.scheduleDB = buildDefaultScheduleDB();
+          this.validations = [];
+          this.activeProfile = this.scheduleDB.Andar ? "Andar" : (Object.keys(this.scheduleDB)[0] || "Andar");
+          if (this.db) await ShiftIndexedDBStore.reset(this.db, this.scheduleDB, this.activeProfile);
+          else {
+            await this.saveScheduleDB();
+            await this.saveValidations();
+          }
+          this.renderAll();
+          showToast("Data jadwal direset ke konfigurasi default.");
+        });
+      }
+
+      mergeScheduleDatabase(parsedDB, alerts) {
+        Object.entries(parsedDB).forEach(([emp, datesMap]) => {
+          if (!this.scheduleDB[emp]) {
+            this.scheduleDB[emp] = {};
+          }
+          Object.assign(this.scheduleDB[emp], datesMap);
+        });
+        this.saveScheduleDB();
+
+        if (Array.isArray(alerts) && alerts.length > 0) {
+          this.validations = [...alerts, ...this.validations].slice(0, 20);
+          this.saveValidations();
+        }
+
+        if (!this.scheduleDB[this.activeProfile]) {
+          this.activeProfile = Object.keys(this.scheduleDB)[0];
+          localStorage.setItem(STORAGE_KEYS.LAST_PROFILE, this.activeProfile);
+        }
+
+        this.renderAll();
+      }
+
+      appendOcrLog(line) {
+        const logEl = document.getElementById("ocrLogBox");
+        const ts = new Date().toTimeString().slice(0, 8);
+        logEl.textContent += `\n[${ts}] ${line}`;
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      renderAll() {
+        this.renderProfileChips(document.getElementById("profileSearchInput").value.trim());
+        this.renderTodayAndNextShift();
+        this.renderCalendar();
+        this.renderDateInspector(this.selectedDateIso);
+        this.renderAnalytics();
+        this.renderHistoryTable();
+        this.renderValidations();
+      }
+
+      renderProfileChips(filterText = "") {
+        const container = document.getElementById("profileChipsContainer");
+        document.getElementById("activeProfileDisplay").textContent = this.activeProfile.toUpperCase();
+        document.getElementById("todayProfileVal").textContent = this.activeProfile.toUpperCase();
+
+        const q = filterText.toLowerCase();
+        const names = Object.keys(this.scheduleDB).filter((n) => n.toLowerCase().includes(q));
+        container.innerHTML = "";
+
+        if (names.length === 0) {
+          const message = document.createElement("span");
+          message.style.fontSize = "12px";
+          message.style.color = "var(--text-muted)";
+          message.textContent = `Tidak ada profil cocok dengan "${filterText}".`;
+          container.appendChild(message);
+          return;
+        }
+
+        names.forEach((name) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `profile-chip ${name === this.activeProfile ? "active" : ""}`;
+          btn.textContent = name;
+          btn.addEventListener("click", () => this.setActiveProfile(name));
+          container.appendChild(btn);
+        });
+      }
+
+      getDutyState(now = new Date()) {
+        const todayIso = this.getTodayIso(now);
+        const shift = this.getShiftForDate(this.activeProfile, todayIso);
+        const curMins = now.getHours() * 60 + now.getMinutes();
+
+        if (!shift || shift.code === "LIBUR") {
+          return { state: "OFF DUTY", shift, isWorkingNow: false, isBreak: false };
+        }
+
+        if (shift.code === "SP") {
+          const w1 = shift.windows[0];
+          const w2 = shift.windows[1];
+          const brk = shift.breakWindow;
+          if (curMins >= w1.startMin && curMins < w1.endMin) {
+            return { state: "ACTIVE", shift, isWorkingNow: true, isBreak: false, endTotalSec: w1.endMin * 60 };
+          }
+          if (curMins >= brk.startMin && curMins < brk.endMin) {
+            return { state: "SPLIT BREAK (14:00 - 17:00)", shift, isWorkingNow: false, isBreak: true, resumeTotalSec: brk.endMin * 60 };
+          }
+          if (curMins >= w2.startMin && curMins < w2.endMin) {
+            return { state: "ACTIVE", shift, isWorkingNow: true, isBreak: false, endTotalSec: w2.endMin * 60 };
+          }
+          if (curMins < w1.startMin) {
+            return { state: "OFF DUTY", shift, isWorkingNow: false, isBreak: false };
+          }
+          return { state: "OFF DUTY", shift, isWorkingNow: false, isBreak: false };
+        }
+
+        if (curMins >= shift.startMin && curMins < shift.endMin) {
+          return { state: "ACTIVE", shift, isWorkingNow: true, isBreak: false, endTotalSec: shift.endMin * 60 };
+        }
+
+        return { state: "OFF DUTY", shift, isWorkingNow: false, isBreak: false };
+      }
+
+      findNextShift(now = new Date()) {
+        const curMins = now.getHours() * 60 + now.getMinutes();
+        for (let offset = 0; offset <= 45; offset++) {
+          const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+          const iso = formatIsoDate(date.getFullYear(), date.getMonth(), date.getDate());
+          const shift = this.getShiftForDate(this.activeProfile, iso);
+          if (!shift || shift.code === "LIBUR") continue;
+          let startMins = shift.startMin;
+          if (shift.code === "SP" && Array.isArray(shift.windows) && shift.windows.length >= 2) {
+            const first = shift.windows[0].startMin;
+            const second = shift.windows[1].startMin;
+            startMins = offset === 0 ? (curMins < first ? first : (curMins < second ? second : null)) : first;
+            if (startMins === null) continue;
+          } else if (!Number.isFinite(startMins) || (offset === 0 && curMins >= startMins)) {
+            continue;
+          }
+          const startDateTime = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(startMins / 60), startMins % 60, 0);
+          if (Number.isNaN(startDateTime.getTime())) continue;
+          return { iso, dayOffset: offset, shift, startDateTime };
+        }
+        return null;
+      }
+
+      renderTodayAndNextShift(now = new Date()) {
+        const todayIso = this.getTodayIso(now);
+        const duty = this.getDutyState(now);
+        const shift = duty.shift;
+
+        document.getElementById("todayDateIso").textContent = todayIso;
+        document.getElementById("todayFormattedVal").textContent = formatDateEng(todayIso).toUpperCase();
+
+        const shiftEl = document.getElementById("todayShiftVal");
+        const hoursEl = document.getElementById("todayHoursVal");
+        const statusEl = document.getElementById("todayDutyStatus");
+        const noteEl = document.getElementById("todayShiftNote");
+
+        if (shift) {
+          shiftEl.innerHTML = `<span class="shift-badge ${shift.badgeClass}">${shift.label} (${shift.code})</span>`;
+          hoursEl.textContent = shift.hours;
+          noteEl.textContent = `Keterangan: ${shift.note}`;
+        } else {
+          shiftEl.innerHTML = `<span class="shift-badge shift-NONE">TIDAK ADA DATA</span>`;
+          hoursEl.textContent = "--:-- - --:--";
+          noteEl.textContent = "Belum ada data shift untuk tanggal ini.";
+        }
+
+        statusEl.textContent = duty.state;
+        if (duty.state === "ACTIVE") {
+          statusEl.style.color = "var(--accent-primary)";
+        } else if (duty.state.startsWith("SPLIT BREAK")) {
+          statusEl.style.color = "var(--accent-warning)";
+        } else {
+          statusEl.style.color = "var(--text-muted)";
+        }
+
+        const next = this.findNextShift(now);
+        if (next) {
+          document.getElementById("nextShiftDateVal").textContent = formatDateEng(next.iso).toUpperCase();
+          document.getElementById("nextShiftCodeVal").innerHTML = `<span class="shift-badge ${next.shift.badgeClass}">${next.shift.label}</span>`;
+          document.getElementById("nextShiftTimeVal").textContent = next.shift.hours;
+          document.getElementById("nextShiftDescVal").textContent =
+            `${next.dayOffset === 0 ? "Hari ini" : next.dayOffset === 1 ? "Besok" : `${next.dayOffset} hari lagi`} (${formatDateIndo(next.iso)}) • ${next.shift.note}`;
+        } else {
+          document.getElementById("nextShiftDateVal").textContent = "TIDAK TERJADWAL";
+          document.getElementById("nextShiftCodeVal").textContent = "-";
+          document.getElementById("nextShiftTimeVal").textContent = "--:-- - --:--";
+          document.getElementById("nextShiftDescVal").textContent = "Tidak ada shift kerja mendatang pada rentang data.";
+        }
+      }
+
+      updateClockAndCountdown() {
+        const now = new Date();
+        document.getElementById("liveClockDisplay").textContent =
+          `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+
+        const duty = this.getDutyState(now);
+        const modeEl = document.getElementById("countdownModeLabel");
+        const clockEl = document.getElementById("countdownClockDisplay");
+        const ctxEl = document.getElementById("countdownContextNote");
+
+        const curTotalSec = (now.getHours() * 60 + now.getMinutes()) * 60 + now.getSeconds();
+        let diffSeconds = null;
+
+        if (duty.isWorkingNow && duty.endTotalSec) {
+          diffSeconds = Math.max(0, duty.endTotalSec - curTotalSec);
+          modeEl.textContent = "SHIFT ACTIVE • ENDS IN";
+          modeEl.className = "countdown-mode active-state";
+          ctxEl.textContent = `Profil ${this.activeProfile} sedang bertugas (${duty.shift.label}).`;
+        } else if (duty.isBreak && duty.resumeTotalSec) {
+          diffSeconds = Math.max(0, duty.resumeTotalSec - curTotalSec);
+          modeEl.textContent = "SPLIT BREAK • NEXT SESSION IN";
+          modeEl.className = "countdown-mode break-state";
+          ctxEl.textContent = "Waktu istirahat Split (14:00 - 17:00). Sesi kedua dimulai pukul 17:00.";
+        } else {
+          const next = this.findNextShift(now);
+          if (next) {
+            diffSeconds = Math.max(0, Math.floor((next.startDateTime.getTime() - now.getTime()) / 1000));
+            modeEl.textContent = "NEXT SHIFT STARTS IN";
+            modeEl.className = "countdown-mode upcoming-state";
+            ctxEl.textContent = `Menuju shift ${next.shift.label} pada ${formatDateShortIndo(next.iso)}.`;
+          } else {
+            modeEl.textContent = "NO UPCOMING SHIFT";
+            modeEl.className = "countdown-mode off-state";
+            ctxEl.textContent = "Tidak ada jadwal kerja berikutnya.";
+          }
+        }
+
+        if (diffSeconds !== null) {
+          const hrs = Math.floor(diffSeconds / 3600);
+          const mins = Math.floor((diffSeconds % 3600) / 60);
+          const secs = diffSeconds % 60;
+          clockEl.textContent = `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+          document.getElementById("cdHours").textContent = pad2(hrs);
+          document.getElementById("cdMinutes").textContent = pad2(mins);
+          document.getElementById("cdSeconds").textContent = pad2(secs);
+        } else {
+          clockEl.textContent = "--:--:--";
+          document.getElementById("cdHours").textContent = "--";
+          document.getElementById("cdMinutes").textContent = "--";
+          document.getElementById("cdSeconds").textContent = "--";
+        }
+      }
+
+      renderCalendar() {
+        const grid = document.getElementById("calendarGrid");
+        const label = document.getElementById("calendarMonthLabel");
+        label.textContent = `${MONTHS_EN[this.viewMonth]} ${this.viewYear}`;
+        grid.innerHTML = "";
+
+        const firstDayOfWeek = new Date(this.viewYear, this.viewMonth, 1).getDay();
+        const daysInMonth = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+        const todayIso = this.getTodayIso();
+
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          const empty = document.createElement("div");
+          empty.className = "cal-cell empty";
+          grid.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = formatIsoDate(this.viewYear, this.viewMonth, day);
+          const shift = this.getShiftForDate(this.activeProfile, iso);
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = `cal-cell ${shift ? shift.calClass : ""} ${iso === this.selectedDateIso ? "selected" : ""} ${iso === todayIso ? "today-marker" : ""}`;
+
+          cell.innerHTML = `
+            <span class="cal-day-num">${day}</span>
+            <span class="cal-shift-code">${shift ? shift.code : "-"}</span>
+          `;
+
+          cell.addEventListener("click", () => {
+            this.selectedDateIso = iso;
+            document.getElementById("searchDateInput").value = day;
+            this.renderCalendar();
+            this.renderDateInspector(iso);
+          });
+
+          grid.appendChild(cell);
+        }
+      }
+
+      renderDateInspector(isoDate) {
+        const box = document.getElementById("inspectorContent");
+        if (!isoDate) return;
+        const shift = this.getShiftForDate(this.activeProfile, isoDate);
+        const line = (label, value) => {
+          const div = document.createElement("div");
+          const strong = document.createElement("strong"); strong.textContent = `${label}: `;
+          div.append(strong, document.createTextNode(String(value)));
+          return div;
+        };
+        box.replaceChildren();
+        if (!shift) {
+          box.append(line("Tanggal", `${formatDateIndo(isoDate)} (${isoDate})`), line("Profil", this.activeProfile));
+          const note = document.createElement("div"); note.style.marginTop="4px"; note.style.color="var(--text-muted)"; note.textContent="Belum ada jadwal tercatat untuk tanggal ini.";
+          box.appendChild(note); return;
+        }
+        const head=document.createElement("div"); head.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px";
+        const title=document.createElement("strong"); title.style.cssText="color:var(--accent-primary);font-size:14px"; title.textContent=formatDateIndo(isoDate);
+        const badge=document.createElement("span"); badge.className=`shift-badge ${shift.badgeClass}`; badge.textContent=`${shift.label} (${shift.code})`;
+        head.append(title,badge); box.append(head,line("Jam Kerja",shift.hours),line("Keterangan",shift.note));
+      }
+
+      renderAnalytics() {
+        const tag = document.getElementById("analyticsMonthTag");
+        tag.textContent = `${MONTHS_EN[this.viewMonth]} ${this.viewYear} • ${this.activeProfile.toUpperCase()}`;
+
+        const daysInMonth = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+        let countP = 0;
+        let countS = 0;
+        let countSP = 0;
+        let countLIBUR = 0;
+        let totalHours = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = formatIsoDate(this.viewYear, this.viewMonth, d);
+          const shift = this.getShiftForDate(this.activeProfile, iso);
+          if (!shift) continue;
+          if (shift.code === "P") {
+            countP++;
+            totalHours += 8;
+          } else if (shift.code === "S") {
+            countS++;
+            totalHours += 8;
+          } else if (shift.code === "SP") {
+            countSP++;
+            totalHours += 9;
+          } else if (shift.code === "LIBUR") {
+            countLIBUR++;
+          }
+        }
+
+        const workDays = countP + countS + countSP;
+        const attendancePct = daysInMonth > 0 ? ((workDays / daysInMonth) * 100).toFixed(1) : "0.0";
+
+        const shiftCounts = [
+          { label: "PAGI (P)", val: countP },
+          { label: "SIANG (S)", val: countS },
+          { label: "SPLIT (SP)", val: countSP },
+          { label: "LIBUR", val: countLIBUR }
+        ].sort((a, b) => b.val - a.val);
+
+        const topShift = shiftCounts[0] && shiftCounts[0].val > 0 ? shiftCounts[0].label : "-";
+
+        const kpis = [
+          { title: "TOTAL PAGI", val: countP, sub: "Shift Pagi (08:00-16:00)", color: "var(--accent-primary)" },
+          { title: "TOTAL SIANG", val: countS, sub: "Shift Siang (14:00-22:00)", color: "var(--accent-secondary)" },
+          { title: "TOTAL SPLIT", val: countSP, sub: "Shift Split (10-14 & 17-22)", color: "var(--accent-warning)" },
+          { title: "TOTAL LIBUR", val: countLIBUR, sub: "Hari Libur (MERAH)", color: "var(--accent-danger)" },
+          { title: "TOTAL HARI KERJA", val: workDays, sub: `Dari ${daysInMonth} hari kalender`, color: "var(--text-main)" },
+          { title: "TOTAL JAM KERJA", val: `${totalHours}h`, sub: "Akumulasi jam shift bulanan", color: "var(--accent-primary)" },
+          { title: "PERSENTASE KEHADIRAN", val: `${attendancePct}%`, sub: "Rasio hari kerja / bulan", color: "var(--accent-secondary)" },
+          { title: "SHIFT TERBANYAK", val: topShift, sub: `Dominasi: ${shiftCounts[0]?.val || 0} hari`, color: "var(--accent-warning)" }
+        ];
+
+        const grid = document.getElementById("analyticsKpiGrid");
+        grid.innerHTML = kpis
+          .map(
+            (k) => `
+          <div class="kpi-card">
+            <div class="kpi-title">${k.title}</div>
+            <div class="kpi-num" style="color: ${k.color};">${k.val}</div>
+            <div class="kpi-sub">${k.sub}</div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      renderHistoryTable() {
+        const tbody = document.getElementById("historyTableBody");
+        const searchQ = (document.getElementById("historySearchInput").value || "").trim().toLowerCase();
+        const shiftFilter = document.getElementById("historyShiftFilter").value;
+        const todayIso = this.getTodayIso();
+
+        const userMap = this.scheduleDB[this.activeProfile] || {};
+        let rows = Object.entries(userMap).map(([iso, code]) => {
+          const cfg = SHIFT_CONFIG[code] || SHIFT_CONFIG.LIBUR;
+          let status = "SCHEDULED";
+          if (code === "LIBUR") status = "OFF DUTY";
+          else if (iso === todayIso) status = "TODAY";
+          else if (iso < todayIso) status = "COMPLETED";
+
+          return {
+            date: iso,
+            dateFormatted: formatDateIndo(iso),
+            code: cfg.code,
+            shiftLabel: cfg.label,
+            hours: cfg.hours,
+            status,
+            note: cfg.note
+          };
+        });
+
+        if (shiftFilter !== "ALL") {
+          rows = rows.filter((r) => r.code === shiftFilter);
+        }
+
+        if (searchQ) {
+          rows = rows.filter(
+            (r) =>
+              r.date.toLowerCase().includes(searchQ) ||
+              r.dateFormatted.toLowerCase().includes(searchQ) ||
+              r.shiftLabel.toLowerCase().includes(searchQ) ||
+              r.code.toLowerCase().includes(searchQ) ||
+              r.hours.toLowerCase().includes(searchQ) ||
+              r.status.toLowerCase().includes(searchQ)
+          );
+        }
+
+        rows.sort((a, b) => {
+          const valA = a[this.historySortKey] || "";
+          const valB = b[this.historySortKey] || "";
+          const cmp = String(valA).localeCompare(String(valB));
+          return this.historySortAsc ? cmp : -cmp;
+        });
+
+        document.getElementById("historyCountTag").textContent = `${rows.length} RECORDS`;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 18px;">Tidak ada data jadwal yang cocok dengan filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows
+          .map((r) => {
+            const cfg = SHIFT_CONFIG[r.code] || SHIFT_CONFIG.LIBUR;
+            return `
+              <tr>
+                <td><strong>${r.dateFormatted}</strong> <span style="color: var(--text-dim); font-size: 11px;">(${r.date})</span></td>
+                <td><span class="shift-badge ${cfg.badgeClass}">${r.shiftLabel} (${r.code})</span></td>
+                <td>${r.hours}</td>
+                <td><span style="color: ${r.status === "TODAY" ? "var(--accent-primary)" : r.status === "OFF DUTY" ? "var(--accent-danger)" : "var(--text-muted)"}; font-weight: 600;">${r.status}</span></td>
+                <td style="color: var(--text-muted); font-size: 12px;">${r.note}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      renderValidations() {
+        const container = document.getElementById("validationListContainer");
+        document.getElementById("validationBadgeCount").textContent = `${this.validations.length} ALERTS`;
+        container.replaceChildren();
+        if (!this.validations.length) {
+          const empty=document.createElement("div"); empty.className="inspector-box"; empty.style.color="var(--text-muted)"; empty.textContent="Tidak ada karakter low-confidence saat ini.";
+          container.appendChild(empty); return;
+        }
+        this.validations.forEach((item) => {
+          const row=document.createElement("div"); row.className="validation-item";
+          const info=document.createElement("div");
+          const title=document.createElement("div"); title.style.cssText="font-weight:700;color:var(--accent-warning)"; title.textContent="LOW CONFIDENCE DETECTED";
+          const meta=document.createElement("div"); meta.textContent=`Tanggal: ${item.day} (${formatDateIndo(item.date)}) • Profil: ${item.employee}`;
+          const cand=document.createElement("div"); cand.style.cssText="font-size:12px;color:var(--text-muted)"; cand.textContent=`Kemungkinan: ${(item.candidates || ["P","SP"]).join(" atau ")} (deteksi awal: "${item.detectedRaw}")`;
+          info.append(title,meta,cand);
+          const controls=document.createElement("div"); controls.style.cssText="display:flex;align-items:center;gap:6px";
+          const select=document.createElement("select"); select.className="cyber-input validation-select"; select.style.cssText="width:auto;padding:6px 10px;font-size:13px";
+          [["P","P (Pagi)"],["S","S (Siang)"],["SP","SP (Split)"],["LIBUR","LIBUR (Merah)"]].forEach(([value,label])=>{ const option=document.createElement("option"); option.value=value; option.textContent=label; option.selected=item.chosenShift===value; select.appendChild(option); });
+          const button=document.createElement("button"); button.type="button"; button.className="btn btn-primary btn-sm"; button.textContent="Simpan";
+          button.addEventListener("click", async () => {
+            const current=this.validations.find(v=>v.id===item.id); if(!current) return;
+            if(!this.scheduleDB[current.employee]) this.scheduleDB[current.employee]={};
+            this.scheduleDB[current.employee][current.date]=select.value;
+            this.validations=this.validations.filter(v=>v.id!==item.id);
+            await Promise.all([this.saveScheduleDB(),this.saveValidations()]);
+            this.renderAll(); showToast(`Koreksi tanggal ${current.day} disimpan -> ${select.value}`);
+          });
+          controls.append(select,button); row.append(info,controls); container.appendChild(row);
+        });
+      }
+
+      startRealtimeLoop() {
+        this.stopRealtimeLoop();
+        this.updateClockAndCountdown();
+        this.intervalId = setInterval(() => {
+          this.updateClockAndCountdown();
+          this.renderTodayAndNextShift(new Date());
+        }, 1000);
+      }
+
+      stopRealtimeLoop() {
+        if (this.intervalId) clearInterval(this.intervalId);
+        this.intervalId = null;
+      }
+
+      destroy() {
+        this.stopRealtimeLoop();
+        if (this.previewObjectUrl) URL.revokeObjectURL(this.previewObjectUrl);
+        this.previewObjectUrl = null;
+        if (this.db) this.db.close();
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const app = new ShiftTrackerApp();
+      window.SHIFT_TRACKER_APP = app;
+      app.bootstrap().catch((error) => {
+        console.error("Bootstrap gagal:", error);
+        showToast("Aplikasi gagal dimulai.", "danger");
+      });
+      window.addEventListener("beforeunload", () => app.destroy(), { once: true });
+    });
+  </script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("Service worker registration warning:", err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
