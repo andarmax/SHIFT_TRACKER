@@ -4,12 +4,13 @@
 > Ubah foto jadwal kerja cetak/spreadsheet menjadi dashboard monitoring shift personal interaktif secara lokal di browser menggunakan OCR.
 
 ## Fitur Utama
-- **100% Client-Side Smart OCR (Tesseract.js)**: Ekstraksi teks, *grayscale & contrast threshold preprocessing* berbasis `<canvas>`, serta deteksi piksel sel berwarna merah (`MERAH / LIBUR`) langsung di browser tanpa mengunggah foto ke server mana pun.
-- **Multi-User Profile Intelligence**: Mendeteksi seluruh nama karyawan dari satu foto jadwal dan membuat profil otomatis dengan fitur *Realtime Search* serta penyimpanan sesi di `localStorage` (`lastProfile`).
+- **Client-Side OCR (Tesseract.js)**: Gambar diproses di browser tanpa diunggah ke server. Hasil pembacaan yang tidak pasti masuk ke panel validasi; layout tabel yang tidak dikenali perlu diperiksa manual.
+- **Multi-Profile Schedule**: Profil jadwal dapat dicari dan dipilih. Data utama disimpan di IndexedDB; localStorage hanya dipakai untuk migrasi data lama atau fallback jika IndexedDB tidak tersedia.
 - **Live Shift Telemetry & Countdown**: Status kerja real-time (`ACTIVE`, `SPLIT BREAK`, `OFF DUTY`), jadwal shift berikutnya, dan hitung mundur detik-per-detik sesuai jam perangkat.
-- **Interactive Monthly Calendar & Matrix Editor**: Kalender berkode warna (`Pagi`, `Siang`, `Split`, `Libur`), pencarian tanggal cepat (`1-31`), editor matriks sel per-karyawan dan per-tanggal, kalkulasi total jam kerja, serta persentase kehadiran.
-- **Shift Reminder (Browser Notification)**: Pengingat jadwal shift lokal berbasis waktu perangkat sebelum jam masuk shift atau sesi kedua Split (`17:00`).
-- **Low Confidence Verification & Import/Export**: Koreksi manual untuk karakter hasil OCR yang meragukan, ekspor ke JSON dan Excel (`.csv`), serta *backup/restore* database lokal.
+- **Interactive Monthly Calendar & Analytics**: Kalender berkode warna (`Pagi`, `Siang`, `Split`, `Libur`), pencarian tanggal, inspeksi jadwal, analitik bulanan, dan riwayat yang dapat difilter serta diurutkan.
+- **Validation & Data Tools**: Koreksi hasil OCR yang meragukan, ekspor JSON/CSV, backup/restore tervalidasi, reset ke data default, dan import foto jadwal.
+
+Tesseract.js dan data bahasa dimuat dari CDN. OCR **memerlukan koneksi pada pemakaian pertama**; penggunaan OCR offline penuh belum diverifikasi.
 
 ## Konfigurasi Shift Default
 | Kode | Shift | Jam Kerja | Keterangan Istirahat |
